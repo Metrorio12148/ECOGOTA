@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <title>Calculadora de Consumo - EcoGota</title>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            200: '#bae6fd',
+                            300: '#7dd3fc',
+                            400: '#38bdf8',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            800: '#075985',
+                            900: '#0c4a6e',
+                        }
+                    },
+                    fontFamily: {
+                        'inter': ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .gradient-text {
+            background: linear-gradient(135deg, #0ea5e9 0%, #0369a1 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .progress-bar {
+            transition: width 0.5s ease-in-out;
+        }
+        .section-hidden {
+            display: none;
+        }
+        .section-active {
+            display: block;
+            animation: fadeIn 0.5s ease-in;
+        }
+        .input-field {
+            transition: all 0.3s ease;
+        }
+        .input-field:focus {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(14, 165, 233, 0.15);
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="font-inter bg-gradient-to-br from-blue-50 via-white to-cyan-50 min-h-screen">
+
+    <header class="relative bg-gradient-to-br from-primary-700 via-primary-800 to-primary-900 text-white overflow-hidden">
+        <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div class="text-center">
+                <a href="index.html" class="inline-block mb-6">
+                    <span class="text-3xl font-black gradient-text">EcoGota</span>
+                </a>
+                <h1 class="text-3xl lg:text-4xl font-bold mb-4">Calculadora de Consumo de Água</h1>
+                <p class="text-lg text-blue-100 max-w-2xl mx-auto">
+                    Preencha os dados abaixo para descobrir seu consumo e receber dicas personalizadas
+                </p>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+
+        <div class="mb-12">
+            <div class="flex justify-between text-sm text-gray-600 mb-2">
+                <span>Progresso do questionário</span>
+                <span id="progress-percent">0%</span>
+            </div>
+            <div class="w-full bg-gray-200 rounded-full h-3">
+                <div id="progress-bar" class="progress-bar h-3 rounded-full bg-gradient-to-r from-primary-500 to-primary-700" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-3xl shadow-2xl p-8 lg:p-12" id="calculator-form">
+            <form id="water-calculator">
+                <!-- Seção 1 - Banho -->
+                <div class="section section-active" id="section-1">
+                    <h3 class="text-2xl font-bold text-gray-900 mb-6 flex items-center">
+                        <span class="w-8 h-8 bg-primary-500 text-white rounded-full flex items-center justify-center mr-3">1</span>
+                        Tempo de Banho
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Quantos banhos você toma por dia?</label>
+                            <input type="number" min="0" max="10" step="1" 
+                                   placeholder="Ex: 2 banhos"
+                                   class="input-field w-full px-4 py-3 border border-gray-300 rounded-2xl focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all">
+                            <p class="text-xs text-gray-500 mt-1">Digite apenas números</p>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Quantos minutos em média por banho?</label>
+                            <input type="number" min="0" max="60" step="1" 
+                                   placeholder="Ex: 15 minutos"
+                                   class="input-field w-full px-4 py-3 border border-gray-300 rounded-2xl focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all">
+                            <p class="text-xs text-gray-500 mt-1">Tempo aproximado</p>
+                        </div>
+                    </div>
+                    <div class="mt-6 p-4 bg-blue-50 rounded-2xl border border-blue-200">
+                        <div class="flex items-start">
+                            <svg class="w-5 h-5 text-blue-600 mt-0.5 mr-3 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/>
+                            </svg>
+                            <p class="text-sm text-blue-700">
+                                <strong>Dica:</strong> Reduzir 5 minutos no banho pode economizar até 45 litros por dia!
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Seção 2 - Torneiras -->
+                <div class="section section-hidden" id="section-2">
+                    <h3 class="text-2xl font-bold text-gray-900 mb-6 flex items-center">
+                        <span class="w-8 h-8 bg-primary-500 text-white rounded-full flex items-center justify-center mr-3">2</span>
+                        Uso da Torneira
+                    </h3>
+                    <div class="space-y-6">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Minutos com torneira aberta para escovar os dentes e lavar as mãos</label>
+                            <input type="number" min="0" max="60" step="1" 
+                                   placeholder="Ex: 8 minutos no total"
+                                   class="input-field w-full px-4 py-3 border border-gray-300 rounded-2xl focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all">
+                            <p class="text-xs text-gray-500 mt-1">Some todos os momentos do dia</p>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Minutos com torneira aberta para lavar louça</label>
+                            <input type="number" min="0" max="120" step="1" 
+                                   placeholder="Ex: 25 minutos no total"
+                                   class="input-field w-full px-4 py-3 border border-gray-300 rounded-2xl focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all">
+                            <p class="text-xs text-gray-500 mt-1">Tempo total com torneira aberta</p>
+                        </div>
+                    </div>
+                    <div class="mt-6 p-4 bg-green-50 rounded-2xl border border-green-200">
+                        <div class="flex items-start">
+                            <svg class="w-5 h-5 text-green-600 mt-0.5 mr-3 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/>
+                            </svg>
+                            <p class="text-sm text-green-700">
+                                <strong>Dica:</strong> Fechar a torneira ao escovar os dentes economiza 12 litros por minuto!
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Seção 3 - Lavanderia -->
+                <div class="section section-hidden" id="section-3">
+                    <h3 class="text-2xl font-bold text-gray-900 mb-6 flex items-center">
+                        <span class="w-8 h-8 bg-primary-500 text-white rounded-full flex items-center justify-center mr-3">3</span>
+                        Lavanderia
+                    </h3>
+                    <div class="space-y-6">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Quantas vezes por semana usa máquina de lavar?</label>
+                            <input type="number" min="0" max="20" step="1" 
+                                   placeholder="Ex: 3 vezes por semana"
+                                   class="input-field w-full px-4 py-3 border border-gray-300 rounded-2xl focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all">
+                            <p class="text-xs text-gray-500 mt-1">Número de ciclos completos</p>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Quantas vezes por semana lava roupa no tanque/tanquinho?</label>
+                            <input type="number" min="0" max="20" step="1" 
+                                   placeholder="Ex: 2 vezes por semana"
+                                   class="input-field w-full px-4 py-3 border border-gray-300 rounded-2xl focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all">
+                            <p class="text-xs text-gray-500 mt-1">Deixe 0 se não usar</p>
+                        </div>
+                    </div>
+                    <div class="mt-6 p-4 bg-yellow-50 rounded-2xl border border-yellow-200">
+                        <div class="flex items-start">
+                            <svg class="w-5 h-5 text-yellow-600 mt-0.5 mr-3 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/>
+                            </svg>
+                            <p class="text-sm text-yellow-700">
+                                <strong>Dica:</strong> Use a máquina apenas com carga completa e reutilize a água da máquina para limpeza!
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+    
+                <div class="section section-hidden" id="section-4">
+                    <h3 class="text-2xl font-bold text-gray-900 mb-6 flex items-center">
+                        <span class="w-8 h-8 bg-primary-500 text-white rounded-full flex items-center justify-center mr-3">4</span>
+                        Outros Usos
+                    </h3>
+                    <div class="space-y-6">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Quantas descargas dá por dia no vaso sanitário?</label>
+                            <input type="number" min="0" max="20" step="1" 
+                                   placeholder="Ex: 5 descargas por dia"
+                                   class="input-field w-full px-4 py-3 border border-gray-300 rounded-2xl focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all">
+                            <p class="text-xs text-gray-500 mt-1">Número médio de vezes que aciona a descarga</p>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Minutos regando plantas por dia</label>
+                            <input type="number" min="0" max="60" step="1" 
+                                   placeholder="Ex: 10 minutos no total"
+                                   class="input-field w-full px-4 py-3 border border-gray-300 rounded-2xl focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all">
+                            <p class="text-xs text-gray-500 mt-1">Tempo total regando plantas/jardim</p>
+                        </div>
+                    </div>
+                    <div class="mt-6 p-4 bg-purple-50 rounded-2xl border border-purple-200">
+                        <div class="flex items-start">
+                            <svg class="w-5 h-5 text-purple-600 mt-0.5 mr-3 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/>
+                            </svg>
+                            <p class="text-sm text-purple-700">
+                                <strong>Dica:</strong> Vasos sanitários com caixa acoplada economizam até 50% de água! Rega plantas no início da manhã ou final da tarde.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+       
+                <div class="flex justify-between mt-12">
+                    <button type="button" id="prev-btn" class="px-8 py-3 border border-primary-500 text-primary-600 font-semibold rounded-2xl hover:bg-primary-50 transition-all duration-300 opacity-0">
+                        <svg class="w-4 h-4 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                        </svg>
+                        Voltar
+                    </button>
+                    <button type="button" id="next-btn" class="px-8 py-3 bg-primary-500 text-white font-semibold rounded-2xl hover:bg-primary-600 transition-all duration-300">
+                        Continuar
+                        <svg class="w-4 h-4 inline ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                        </svg>
+                    </button>
+                    <button type="button" id="calculate-btn" class="px-8 py-3 bg-green-500 text-white font-semibold rounded-2xl hover:bg-green-600 transition-all duration-300 hidden">
+                        <svg class="w-4 h-4 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                        </svg>
+                        Ver Meu Resultado
+                    </button>
+                </div>
+            </form>
+        </div>
+
+
+        <div id="results-section" class="bg-white rounded-3xl shadow-2xl p-8 lg:p-12 mt-8 hidden">
+            <h2 class="text-3xl font-bold text-gray-900 mb-8 text-center">Seu Resultado de Consumo</h2>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+                <div class="bg-gradient-to-br from-blue-500 to-blue-700 text-white rounded-2xl p-6">
+                    <div class="flex items-center mb-4">
+                        <svg class="w-6 h-6 text-white mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        <h3 class="text-xl font-bold">Consumo Diário</h3>
+                    </div>
+                    <div class="text-4xl font-black mb-2" id="daily-consumption">0 L</div>
+                    <p class="text-blue-100">Litros por dia</p>
+                </div>
+                
+
+                <div class="bg-gradient-to-br from-green-500 to-green-700 text-white rounded-2xl p-6">
+                    <div class="flex items-center mb-4">
+                        <svg class="w-6 h-6 text-white mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                        </svg>
+                        <h3 class="text-xl font-bold">Consumo Mensal</h3>
+                    </div>
+                    <div class="text-4xl font-black mb-2" id="monthly-consumption">0 L</div>
+                    <p class="text-green-100">Litros por mês (30 dias)</p>
+                </div>
+            </div>
+
+            <div class="bg-yellow-50 border border-yellow-200 rounded-2xl p-6 mb-8">
+                <div class="flex items-center mb-4">
+                    <svg class="w-5 h-5 text-yellow-600 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/>
+                    </svg>
+                    <h3 class="text-xl font-bold text-yellow-800">Como você se compara com a média?</h3>
+                </div>
+                <p class="text-yellow-700 mb-4" id="comparison-text">Calculando sua comparação...</p>
+                <div class="w-full bg-yellow-200 rounded-full h-4 mb-2">
+                    <div id="comparison-bar" class="h-4 rounded-full bg-yellow-500 transition-all duration-1000" style="width: 0%"></div>
+                </div>
+                <div class="flex justify-between text-sm text-yellow-700">
+                    <span>Baixo consumo</span>
+                    <span>Média brasileira: 154L/dia</span>
+                    <span>Alto consumo</span>
+                </div>
+            </div>
+
+            <div class="bg-white border border-gray-200 rounded-2xl p-6 mb-8">
+                <div class="flex items-center mb-6">
+                    <svg class="w-6 h-6 text-primary-600 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                    </svg>
+                    <h3 class="text-xl font-bold text-gray-900">Plano de Ação Personalizado</h3>
+                </div>
+                <div id="tips-container" class="space-y-4">
+                </div>
+            </div>
+
+            <div class="bg-gradient-to-br from-primary-50 to-blue-50 border border-primary-200 rounded-2xl p-6 mb-8">
+                <div class="flex items-center mb-4">
+                    <svg class="w-6 h-6 text-primary-600 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    <h3 class="text-xl font-bold text-primary-900">Orientações para Economizar Água</h3>
+                </div>
+                <div class="space-y-3 text-primary-800">
+                    <div class="flex items-start">
+                        <svg class="w-5 h-5 text-primary-600 mt-0.5 mr-3 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                        </svg>
+                        <span>Feche a torneira ao escovar os dentes e lavar as mãos</span>
+                    </div>
+                    <div class="flex items-start">
+                        <svg class="w-5 h-5 text-primary-600 mt-0.5 mr-3 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                        </svg>
+                        <span>Reduza o tempo de banho para no máximo 10 minutos</span>
+                    </div>
+                    <div class="flex items-start">
+                        <svg class="w-5 h-5 text-primary-600 mt-0.5 mr-3 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                        </svg>
+                        <span>Use a máquina de lavar apenas com carga completa</span>
+                    </div>
+                    <div class="flex items-start">
+                        <svg class="w-5 h-5 text-primary-600 mt-0.5 mr-3 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                        </svg>
+                        <span>Reutilize a água da máquina para limpeza</span>
+                    </div>
+                    <div class="flex items-start">
+                        <svg class="w-5 h-5 text-primary-600 mt-0.5 mr-3 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                        </svg>
+                        <span>Regue plantas no início da manhã ou final da tarde</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Botão PDF e Novo Calculo -->
+            <div class="text-center space-y-4">
+                <button onclick="generatePDF()" class="w-full md:w-auto px-8 py-3 bg-red-500 text-white font-semibold rounded-2xl hover:bg-red-600 transition-all duration-300">
+                    <svg class="w-4 h-4 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                    </svg>
+                    Baixar Relatório em PDF
+                </button>
+                <div class="flex flex-col md:flex-row gap-4 justify-center">
+                    <button onclick="resetCalculator()" class="px-8 py-3 bg-primary-500 text-white font-semibold rounded-2xl hover:bg-primary-600 transition-all duration-300">
+                        <svg class="w-4 h-4 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                        </svg>
+                        Fazer Novo Cálculo
+                    </button>
+                    <a href="index.html" class="px-8 py-3 border border-gray-300 text-gray-700 font-semibold rounded-2xl hover:bg-gray-50 transition-all duration-300">
+                        <svg class="w-4 h-4 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+                        </svg>
+                        Voltar ao Início
+                    </a>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+
+        let currentSection = 1;
+        const totalSections = 4;
+
+
+        document.getElementById('next-btn').addEventListener('click', nextSection);
+        document.getElementById('prev-btn').addEventListener('click', prevSection);
+        document.getElementById('calculate-btn').addEventListener('click', calculateResults);
+
+        function updateProgress() {
+            const progress = (currentSection / totalSections) * 100;
+            document.getElementById('progress-bar').style.width = `${progress}%`;
+            document.getElementById('progress-percent').textContent = `${Math.round(progress)}%`;
+        }
+
+        function showSection(sectionNumber) {
+            // Hide all sections
+            document.querySelectorAll('.section').forEach(section => {
+                section.classList.remove('section-active');
+                section.classList.add('section-hidden');
+            });
+            
+            const currentSectionElement = document.getElementById(`section-${sectionNumber}`);
+            if (currentSectionElement) {
+                currentSectionElement.classList.remove('section-hidden');
+                currentSectionElement.classList.add('section-active');
+            }
+            
+            updateNavigation();
+            updateProgress();
+        }
+
+        function nextSection() {
+            if (currentSection < totalSections) {
+                currentSection++;
+                showSection(currentSection);
+            }
+        }
+
+        function prevSection() {
+            if (currentSection > 1) {
+                currentSection--;
+                showSection(currentSection);
+            }
+        }
+
+        function updateNavigation() {
+            const prevBtn = document.getElementById('prev-btn');
+            const nextBtn = document.getElementById('next-btn');
+            const calculateBtn = document.getElementById('calculate-btn');
+            
+            if (currentSection === 1) {
+                prevBtn.style.opacity = '0';
+                prevBtn.disabled = true;
+            } else {
+                prevBtn.style.opacity = '1';
+                prevBtn.disabled = false;
+            }
+            
+            if (currentSection === totalSections) {
+                nextBtn.classList.add('hidden');
+                calculateBtn.classList.remove('hidden');
+            } else {
+                nextBtn.classList.remove('hidden');
+                calculateBtn.classList.add('hidden');
+            }
+        }
+
+        function calculateResults() {
+            console.log('Calculate button clicked'); // Debug log
+            
+            const section1Inputs = document.querySelectorAll('#section-1 .input-field');
+            const section2Inputs = document.querySelectorAll('#section-2 .input-field');
+            const section3Inputs = document.querySelectorAll('#section-3 .input-field');
+            const section4Inputs = document.querySelectorAll('#section-4 .input-field');
+
+            const banhosDia = parseInt(section1Inputs[0].value) || 0;
+            const minutosBanho = parseInt(section1Inputs[1].value) || 0;
+            const minutosTorneira = parseInt(section2Inputs[0].value) || 0;
+            const minutosLouca = parseInt(section2Inputs[1].value) || 0;
+            const maquinaLavar = parseInt(section3Inputs[0].value) || 0;
+            const tanquinho = parseInt(section3Inputs[1].value) || 0;
+            const descargas = parseInt(section4Inputs[0].value) || 0;
+            const regarPlantas = parseInt(section4Inputs[1].value) || 0;
+
+            console.log('Input values:', { banhosDia, minutosBanho, minutosTorneira, minutosLouca, maquinaLavar, tanquinho, descargas, regarPlantas }); // Debug log
+
+            const allEmpty = [banhosDia, minutosBanho, minutosTorneira, minutosLouca, maquinaLavar, tanquinho, descargas, regarPlantas].every(val => val === 0);
+            
+            if (allEmpty) {
+                alert('Por favor, preencha pelo menos alguns campos para calcular seu consumo.');
+                return;
+            }
+
+
+            const consumoBanho = banhosDia * minutosBanho * 9;
+            const consumoEscovacao = minutosTorneira * 12;
+            const consumoLouca = minutosLouca * 12;
+            const consumoMaquina = (maquinaLavar / 7) * 150;
+            const consumoTanquinho = (tanquinho / 7) * 50;
+            const consumoDescargas = descargas * 12;
+            const consumoPlantas = regarPlantas * 6;
+
+            const consumoDiario = consumoBanho + consumoEscovacao + consumoLouca + consumoMaquina + consumoTanquinho + consumoDescargas + consumoPlantas;
+            const consumoMensal = consumoDiario * 30;
+
+            console.log('Calculated consumption:', { consumoDiario, consumoMensal }); // Debug log
+
+            document.getElementById('daily-consumption').textContent = `${Math.round(consumoDiario)} L`;
+            document.getElementById('monthly-consumption').textContent = `${Math.round(consumoMensal)} L`;
+
+
+            const mediaBrasileira = 154;
+            const percentual = consumoDiario > 0 ? (consumoDiario / mediaBrasileira) * 100 : 0;
+            
+            let comparisonText = '';
+            let barColor = '#6b7280';
+            
+            if (consumoDiario === 0) {
+                comparisonText = 'Preencha os dados para ver sua comparação.';
+            } else if (percentual < 80) {
+                comparisonText = 'Parabéns! Seu consumo está abaixo da média brasileira.';
+                barColor = '#10b981';
+            } else if (percentual < 120) {
+                comparisonText = 'Seu consumo está próximo da média brasileira. Há espaço para melhorias!';
+                barColor = '#f59e0b';
+            } else {
+                comparisonText = 'Seu consumo está acima da média brasileira. Confira as dicas para economizar!';
+                barColor = '#ef4444';
+            }
+            
+            document.getElementById('comparison-text').textContent = comparisonText;
+            document.getElementById('comparison-bar').style.backgroundColor = barColor;
+            document.getElementById('comparison-bar').style.width = `${Math.min(percentual, 100)}%`;
+
+            generateTips(consumoDiario, banhosDia, minutosBanho, minutosTorneira, maquinaLavar);
+
+            document.getElementById('results-section').classList.remove('hidden');
+            document.getElementById('calculator-form').classList.add('hidden');
+            
+            console.log('Results should be visible now'); // Debug log
+        }
+
+        function generateTips(dailyConsumption, banhosDia, minutosBanho, minutosTorneira, maquinaLavar) {
+            const tipsContainer = document.getElementById('tips-container');
+            tipsContainer.innerHTML = '';
+
+            const tips = [];
+
+            if (minutosBanho > 10 && banhosDia > 0) {
+                tips.push({
+                    text: `Reduza seu banho de ${minutosBanho} para 10 minutos e economize ${(minutosBanho - 10) * 9 * banhosDia} litros por dia.`,
+                    icon: `<svg class="w-5 h-5 text-blue-600 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/>
+                    </svg>`
+                });
+            }
+
+            if (minutosTorneira > 5) {
+                tips.push({
+                    text: `Feche a torneira ao escovar os dentes e economize até ${(minutosTorneira - 2) * 12} litros por dia.`,
+                    icon: `<svg class="w-5 h-5 text-green-600 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"/>
+                    </svg>`
+                });
+            }
+
+            if (maquinaLavar > 3) {
+                tips.push({
+                    text: `Use a máquina de lavar apenas com carga completa. Juntar mais roupa pode reduzir ${(maquinaLavar - 2) * 150} litros por semana.`,
+                    icon: `<svg class="w-5 h-5 text-purple-600 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12l2.286 6.857L21 12l-5.714-2.143L5 12z"/>
+                    </svg>`
+                });
+            }
+
+            tips.push({
+                text: 'Instale aeradores nas torneiras para reduzir o consumo sem perder eficiência.',
+                icon: `<svg class="w-5 h-5 text-yellow-600 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                </svg>`
+            });
+
+            tips.push({
+                text: 'Reutilize a água da máquina de lavar para limpeza e descarga.',
+                icon: `<svg class="w-5 h-5 text-cyan-600 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                </svg>`
+            });
+
+            tips.forEach(tip => {
+                const tipElement = document.createElement('div');
+                tipElement.className = 'flex items-start p-4 bg-gray-50 rounded-2xl border border-gray-200';
+                tipElement.innerHTML = `
+                    ${tip.icon}
+                    <p class="text-gray-700">${tip.text}</p>
+                `;
+                tipsContainer.appendChild(tipElement);
+            });
+        }
+
+        function generatePDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            doc.setFillColor(14, 165, 233);
+            doc.rect(0, 0, 210, 40, 'F');
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(20);
+            doc.text('EcoGota - Relatório de Consumo', 105, 20, { align: 'center' });
+            doc.setFontSize(12);
+            doc.text('Sistema de Análise de Consumo de Água', 105, 30, { align: 'center' });
+            
+            doc.setTextColor(0, 0, 0);
+            doc.setFontSize(16);
+            doc.text('Seu Consumo de Água', 20, 60);
+            
+            doc.setFontSize(12);
+            doc.text(`Consumo Diário: ${document.getElementById('daily-consumption').textContent}`, 20, 80);
+            doc.text(`Consumo Mensal: ${document.getElementById('monthly-consumption').textContent}`, 20, 90);
+            doc.text(`Comparação: ${document.getElementById('comparison-text').textContent}`, 20, 100);
+            
+            doc.setFontSize(16);
+            doc.text('Plano de Ação Recomendado:', 20, 120);
+            
+            const tips = document.querySelectorAll('#tips-container .flex');
+            let yPosition = 140;
+            
+            tips.forEach((tip, index) => {
+                const tipText = tip.querySelector('p').textContent;
+                if (yPosition > 270) {
+                    doc.addPage();
+                    yPosition = 20;
+                }
+                doc.setFontSize(10);
+                doc.text(`• ${tipText}`, 20, yPosition, { maxWidth: 170 });
+                yPosition += 15;
+            });
+            
+ 
+            doc.addPage();
+            doc.setFontSize(16);
+            doc.text('Desenvolvido por:', 20, 30);
+            doc.setFontSize(12);
+            doc.text('Vítor Peyrek Cardoso - Desenvolvedor Full Stack', 20, 50);
+            doc.text('Alef Pertence - Desenvolvedor Back-end', 20, 65);
+            doc.text('Wesley Coutinho - Desenvolvedor Full Stack', 20, 80);
+            doc.text('João Pedro - Desenvolvedor Back-end', 20, 95);
+            
+            doc.text('Projeto Acadêmico EcoGota', 105, 150, { align: 'center' });
+            doc.text('Conscientizando para um futuro sustentável', 105, 160, { align: 'center' });
+            
+            doc.save('relatorio-ecogota.pdf');
+        }
+
+        function resetCalculator() {
+            document.getElementById('water-calculator').reset();
+            
+            currentSection = 1;
+            showSection(currentSection);
+            
+            document.getElementById('results-section').classList.add('hidden');
+            document.getElementById('calculator-form').classList.remove('hidden');
+        }
+
+        updateNavigation();
+        updateProgress();
+    </script>
+</body>
+</html>
